@@ -1,5 +1,29 @@
 # Verification — 2026-10-04
 
+## Dependency security refresh — 2026-12-11
+
+This candidate refreshes the lockfile and the directly affected build/runtime packages without using `npm audit fix --force`. The clean public baseline at `ad22db1190d227f56fd48d017c39232c301e752b` reported 51 advisories in the complete dependency graph (3 low, 26 moderate, 19 high, 3 critical) and 13 advisories in the production graph (1 low, 3 moderate, 9 high). After the refresh, `npm audit --omit=dev` reports zero advisories and the complete graph reports four moderate advisories, with no high or critical findings.
+
+The four remaining findings are confined to two build-tool chains: `vite-plugin-pwa` → `workbox-build` → `glob`/`minimatch`, and `@storybook/react-vite` → `@joshwooding/vite-plugin-react-docgen-typescript` → `glob`/`minimatch`. npm proposes `vite-plugin-pwa@1.1.0` for the PWA branch, but that release does not declare support for Vite 8, while the repository uses Vite 8; it also does not resolve the independent Storybook branch. The incompatible downgrade and dependency overrides that would leave invalid nested packages were rejected. These residual findings are not presented as fixed or as evidence that the whole application is secure.
+
+Fresh verification after a clean `npm ci`:
+
+| Check | Observed result |
+| --- | --- |
+| Production dependency audit (`npm audit --omit=dev`) | PASS — 0 advisories |
+| Complete dependency audit (`npm audit`) | BOUNDED — 4 moderate build-tool advisories; 0 high; 0 critical |
+| TypeScript typecheck | PASS |
+| Application unit/browser-component tests | PASS — 30 files; 228 passed; 1 skipped |
+| Contact-import regression suites | PASS — 5 files; 55 tests |
+| Functions tests | PASS — 5 files; 130 tests |
+| ESLint | PASS; existing ignore-file deprecation warning |
+| Production build | PASS; existing chunk-size and sourcemap warnings |
+| FakeRest demo build | PASS; existing chunk-size and sourcemap warnings |
+| Storybook build | PASS with Storybook 10.6.10 |
+| Contact-import Chromium acceptance | PASS — 1 scenario |
+
+Repository-wide Prettier remains a pre-existing failing gate (560 files reported by the unmodified formatter configuration), so this is not an all-gates-green claim. The Claude harness tests are also not used as application evidence on this Windows worktree because their path construction produces `C:\\C:\\...` module paths. No live Supabase project, production deployment or external account was changed.
+
 ## Full browser acceptance gate — 2026-10-06
 
 The standard workflow now also runs `npx playwright test --config playwright.import.config.ts` against its built, telemetry-disabled FakeRest demo. The complete flow includes cancel-without-write, duplicate/invalid classification, deselection, two creations, downloaded six-row results and a repeat preview that marks created contacts as existing. Mobile verification covers the real contact list; upstream mobile has no import-review control.
